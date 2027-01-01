@@ -1,0 +1,32 @@
+.pelican-viewport {
+  display: grid;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  container-type: size;
+  place-items: center;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.pelican-viewport iframe[data-preview] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  pointer-events: none;
+  visibility: hidden;
+  /* The ratio is dimensionless. tan(atan2(a,b)) also works in browsers
+     predating CSS typed division. Use the smaller axis, never crop. */
+  --pelican-fit: min(tan(atan2(100cqw, 1200px)), tan(atan2(100cqh, 800px)));
+  transform: translate(-50%, -50%) scale(var(--pelican-fit));
+}
+@supports (transform: scale(calc(1px / 1px))) {
+  .pelican-viewport iframe[data-preview] { --pelican-fit: min(100cqw / 1200px, 100cqh / 800px); }
+}
+.pelican-viewport iframe.pelican-ready { visibility: visible; }
+.pelican-ready + .pelican-wait { display: none; }
+.pelican-wait { font-size: 12px; text-align: center; padding: 8px; }
+.pelican-pages { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }

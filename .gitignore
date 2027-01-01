@@ -1,0 +1,11 @@
+/build/
+*.exe
+*.zip
+*.log
+*.pem
+*.key
+*.crt
+relay-bootstrap.json
+auth.json
+binding.json
+.env*

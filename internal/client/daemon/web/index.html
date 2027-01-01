@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>本地控制台 · ChatGPT Relay</title>
+  <!--STYLES-->
+</head>
+<body>
+  <div id="toasts" role="status"></div>
+  <header class="masthead">
+    <div class="wrap toolbar">
+      <div class="row mast-brand"><span class="brand"><span data-icon="relay"></span>Relay</span><span class="mast-label">本地控制台</span></div>
+      <div id="localHeadActions" class="row head-actions">
+        <a id="portalLink" class="btn ghost" rel="noopener noreferrer" target="_blank" title="用户中心" aria-label="用户中心" hidden><span data-icon="external"></span><span>用户中心</span></a>
+        <button id="refreshLocal" class="icon-btn" title="刷新状态" aria-label="刷新状态" data-icon="refresh"></button>
+        <button id="localTheme" class="icon-btn console-theme" data-theme-toggle aria-label="切换主题"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="boot" class="card boot" role="status">正在读取本机状态…</div>
+    <div id="errorBox" class="notice problem" role="alert" hidden></div>
+
+    <section id="setupWizard" hidden>
+      <div class="card setup-layout">
+        <div class="setup-intro">
+          <div class="row"><span data-icon="logo"></span><strong>ChatGPT Relay</strong></div>
+          <div class="setup-art"></div>
+          <h1>连接这台设备</h1>
+          <p>导入用户中心下载的预配置档（relay-bootstrap.json），或手动填写网关地址与证书指纹；点击「核对并登录」后在浏览器批准即可。</p>
+          <ol class="setup-roadmap">
+            <li><strong>1. 连接网关并审批</strong><small>填入配置后，在浏览器点击「批准登录」完成绑定</small></li>
+            <li><strong>2. 安装系统证书与服务</strong><small>单次管理员授权，自动完成证书信任与本地服务</small></li>
+            <li><strong>3. 一键环境自检</strong><small>自动检测 Clash/VPN 兼容与本地端口状态</small></li>
+            <li><strong>4. 一键启动应用</strong><small>免输官方账号密码，支持 ChatGPT / Codex 与 Claude</small></li>
+          </ol>
+        </div>
+        <form id="setupForm" class="stack">
+          <div><h2>一键接入</h2><p class="muted note">仅需在浏览器批准登录与确认系统授权，其余证书、服务与快捷命令自动完成。</p></div>
+          <div id="oneClickBanner" class="notice success oneclick-banner" role="status" hidden></div>
+          <label class="picker" for="setupFile">
+            <span class="tile" data-icon="download"></span>
+            <span><strong>导入预配置档</strong><small>relay-bootstrap.json</small></span>
+            <span data-icon="right"></span>
+            <input id="setupFile" type="file" accept=".json,application/json">
+          </label>
+          <div id="profileSource" class="notice" hidden></div>
+          <label class="field">网关地址<input id="setupServer" type="url" required autocomplete="off" spellcheck="false" placeholder="https://relay.example.com"></label>
+          <label class="field">组织根证书指纹（SHA-256）<textarea id="setupFingerprint" rows="2" required autocomplete="off" spellcheck="false" maxlength="64" placeholder="64 位十六进制指纹"></textarea></label>
+          <div id="setupMessage" role="status" hidden></div>
+          <div id="approvePanel" class="approve-panel stack" hidden>
+            <div id="approveCodeBox" class="approve-code-box" hidden>
+              <small class="muted">方式 1（跨电脑/手机）：在已登录用户中心的「我的设备」输入此 8 位授权码</small>
+              <div class="approve-code-row">
+                <code id="approveCode"></code>
+                <button id="copyApproveCode" type="button" class="btn small"><span data-icon="copy"></span>复制授权码</button>
+              </div>
+            </div>
+            <a id="approveLink" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>前往用户中心审批 <span data-icon="external"></span></a>
+            <div class="row approve-actions">
+              <button id="copyApproveLink" type="button" class="btn small ghost" hidden><span data-icon="copy"></span>复制审批链接</button>
+              <button id="checkLogin" type="button" class="btn small ghost" hidden><span data-icon="refresh"></span>重新查询状态</button>
+              <button id="cancelLogin" type="button" class="btn small ghost" hidden>取消并重试</button>
+            </div>
+          </div>
+          <button type="submit" class="btn primary" id="setupSubmit">核对并登录 <span data-icon="arrowRight"></span></button>
+          <button id="setupBack" type="button" class="btn ghost" hidden>返回设备总览</button>
+        </form>
+      </div>
+    </section>
+
+    <div id="dashboard" hidden>
+      <nav class="tabs" aria-label="本地控制台">
+        <div class="brand console-brand" id="localBrand"><span data-icon="relay"></span>Relay</div>
+        <strong class="side-title console-caption">本地控制台</strong>
+        <button class="console-nav-link" data-tab="overview"><span data-icon="desktop"></span>设备总览</button>
+        <button class="console-nav-link" data-tab="usage"><span data-icon="stack"></span>用量记录</button>
+        <button class="console-nav-link" data-tab="resets"><span data-icon="calendar"></span>重置动态</button>
+        <button class="console-nav-link" data-tab="logs"><span data-icon="audit"></span>请求日志</button>
+        <hr>
+        <button class="console-nav-link" data-tab="subapps"><span data-icon="grid"></span>子应用</button>
+        <button class="console-nav-link" data-tab="mcp"><span data-icon="terminal"></span><span>MCP<span class="tab-extra"> 与 IDE</span></span></button>
+        <button class="console-nav-link" data-tab="network"><span data-icon="activity"></span>网络自检</button>
+        <button class="console-nav-link" data-tab="maintenance"><span data-icon="settings"></span><span>维护<span class="tab-extra">与更新</span></span></button>
+        <div id="localSideActions" class="row head-actions"></div>
+        <div class="local-profile">
+          <span data-icon="user"></span>
+          <div><strong id="employeeName"></strong><small id="employeeEmail"></small></div>
+        </div>
+      </nav>
+
+      <section id="resets" class="pane" hidden><div class="toolbar view-heading"><h1>重置动态</h1></div><div data-reset-page></div></section>
+      <section id="deviceRecords" class="pane" hidden></section>
+      <section id="overview" class="pane" aria-label="设备总览" hidden>
+        <div class="toolbar view-heading">
+          <div class="row">
+            <h1>设备总览</h1>
+            <div class="row device-context" hidden id="deviceContext"><strong id="machineName">本机</strong><span class="badge ok">已注册</span></div>
+          </div>
+          <small id="lastSync"></small>
+        </div>
+        <div data-reset-alert hidden></div>
+        <div id="overviewUpdateBanner" class="card panel update-banner" role="status" hidden>
+          <div class="update-banner-body">
+            <span data-icon="download" class="tile"></span>
+            <div>
+              <strong id="overviewUpdateTitle">发现客户端新版本</strong>
+              <p id="overviewUpdateText" class="muted"></p>
+            </div>
+          </div>
+          <div class="row">
+            <button id="overviewApplyUpdate" type="button" class="btn small primary">自动更新并重启</button>
+            <button id="overviewGoMaintenance" type="button" class="btn small" data-go="maintenance">版本详情</button>
+          </div>
+        </div>
+        <article id="onboardingCard" class="card panel onboarding-card">
+          <div class="toolbar">
+            <div class="row">
+              <h2>新手引导</h2>
+              <span id="onboardingProgress" class="badge accent"></span>
+            </div>
+            <div class="row">
+              <button id="btnAutoFinalize" type="button" class="btn small primary" hidden>一键补齐本机配置</button>
+              <button id="toggleGuide" type="button" class="btn small ghost" aria-controls="onboardingBody" aria-expanded="true">收起引导</button>
+            </div>
+          </div>
+          <div id="onboardingBody" class="onboarding-body">
+            <div id="autoSetupPanel" class="auto-setup-panel" role="status" aria-live="polite" hidden></div>
+            <p id="onboardingIntro" class="muted note">按以下步骤完成本地配置后，即可免登录使用 ChatGPT / Codex 统一桌面端、Web 端与 CLI。</p>
+            <div id="onboardingSteps" class="guide-steps"></div>
+            <div id="guideInstallSteps" class="install-steps-box" hidden></div>
+          </div>
+        </article>
+        <section id="gptPicker" class="card gpt-picker" aria-label="本机 GPT 订阅" hidden>
+          <div class="gpt-heading">
+            <div class="gpt-identity">
+              <span class="gpt-computer" data-icon="desktop" aria-hidden="true"></span>
+              <div><small>本机 GPT 订阅</small><h2 id="gptCurrentName"></h2></div>
+            </div>
+            <div class="row">
+              <button type="button" class="icon-btn" id="gptSync" title="同步订阅和设备名额" aria-label="同步订阅和设备名额"><span data-icon="refresh"></span></button>
+              <button type="button" class="btn small" id="gptChoose" aria-controls="gptOptions" aria-expanded="false">切换订阅</button>
+            </div>
+          </div>
+          <div class="gpt-notice" role="status" id="gptNotice" hidden></div>
+          <div id="gptOptions" hidden>
+            <div class="gpt-columns" aria-hidden="true"><span>套餐与别名</span><span>剩余额度</span><span>电脑名额</span><span>本机操作</span></div>
+            <div id="gptRows"></div>
+            <p class="gpt-footnote">切换成功会立即释放原名额，并重启已打开的托管 ChatGPT 和 ChatGPT Web。请先保存工作。</p>
+          </div>
+        </section>
+        <article class="quick-launch">
+          <div class="toolbar"><h2>快速启动</h2><button class="btn small ghost" data-go="subapps">管理子应用 <span data-icon="arrowRight"></span></button></div>
+          <div id="desktopConflictBanner" class="notice problem conflict-banner" role="alert" hidden>
+            <span id="desktopConflictText"></span>
+            <button id="restartDesktopConflict" type="button" class="btn small primary">关闭未托管实例并启动桌面端</button>
+          </div>
+          <div id="desktopTrustBanner" class="notice conflict-banner" role="status" hidden>
+            <span>未检测到 Windows 信任本机根证书，ChatGPT / Codex 桌面端可能无法登录。请重新检测，仍有问题时可前往维护页修复。</span>
+            <div class="row">
+              <button id="checkDesktopTrust" type="button" class="btn small">重新检测</button>
+              <button id="desktopTrustMaintenance" type="button" class="btn small primary">前往维护页</button>
+            </div>
+          </div>
+          <div id="shortcuts"></div>
+          <div id="claudeGrant" class="row" hidden>
+            <small>Claude 需要单独授权给这台电脑。</small>
+            <a id="claudeGrantLink" class="btn small" target="_blank" rel="noopener noreferrer">去我的设备授权</a>
+            <button type="button" class="btn small ghost" id="refreshClaudeGrant">刷新授权</button>
+          </div>
+          <details id="quickCustom" hidden>
+            <summary>自定义应用</summary>
+            <div id="customShortcuts"></div>
+          </details>
+        </article>
+        <div class="local-metrics">
+          <article class="card panel device-summary">
+            <div class="toolbar">
+              <h2>本机用量</h2>
+              <select id="localRange" aria-label="本机用量统计周期">
+                <option value="1">近 24 小时</option><option value="7">近 7 天</option><option value="30">近 30 天</option>
+              </select>
+            </div>
+            <div class="device-total"><strong id="usageTotal">—</strong> Token</div>
+            <div id="usageTrend"></div>
+            <small id="usageCoverage" hidden></small>
+            <div class="toolbar local-summary-foot">
+              <span title="有效缓存读取总量除以同批请求的总输入。未上报的请求不参与计算。">缓存命中率 <b id="usageRate">—</b></span><span>API 等效 <b id="usageUSD">—</b></span>
+              <button id="openDeviceUsage" class="btn ghost small">用量记录 <span data-icon="arrowRight"></span></button>
+            </div>
+          </article>
+          <article id="quotaPanel" class="card panel" tabindex="-1">
+            <div class="toolbar">
+              <div class="row"><h2>账号额度</h2><span id="plan" class="badge accent"></span></div>
+              <button id="refreshQuota" type="button" class="btn small ghost"><span data-icon="refresh"></span>刷新额度与模型</button>
+            </div>
+            <div id="deviceSubscription" class="device-subscription" hidden>
+              <div><strong id="subscriptionTitle"></strong><small id="subscriptionDetails"></small></div>
+              <a class="btn small ghost" id="subscriptionLink" target="_blank" rel="noopener noreferrer" hidden>管理订阅</a>
+            </div>
+            <div id="quotaBox" class="quota-box"></div>
+          </article>
+        </div>
+        <div class="device-activity">
+          <article class="card panel">
+            <div class="toolbar"><h2>本机最近请求</h2><button class="btn small ghost" data-go="logs">全部请求日志 <span data-icon="arrowRight"></span></button></div>
+            <div id="recentList" aria-live="polite"></div>
+          </article>
+          <aside class="card panel recent-inspector" id="recentInspector" aria-label="最近请求详情" hidden></aside>
+        </div>
+        <article class="card panel">
+          <div class="toolbar"><h2>分组统计</h2><small>仅统计当前设备下的请求</small></div>
+          <div id="deviceUsage"></div>
+        </article>
+        <article class="card panel account-panel">
+          <h2>账号与权限</h2>
+          <div class="mobile-identity" id="mobileIdentity"></div>
+          <dl class="facts">
+            <div><dt>官方最新模型</dt><dd id="defaultModel"></dd></div>
+            <div><dt>Dot</dt><dd id="dotStatus"></dd></div>
+            <div><dt>第三方 OAuth</dt><dd id="oauthStatus"></dd></div>
+            <div><dt>Web 单设备锁</dt><dd id="leaseStatus"></dd></div>
+          </dl>
+          <div id="modelCatalogBox" class="model-catalog-box" hidden></div>
+        </article>
+        <article class="card panel">
+          <div class="toolbar"><h2>本地服务</h2><button class="btn small ghost" data-go="network">网络自检 <span data-icon="arrowRight"></span></button></div>
+          <div class="row endpoint">
+            <span data-icon="globe"></span><span id="gatewayName"></span><span id="clientVersion"></span>
+            <span data-icon="device"></span><code id="deviceID"></code><button id="copyDevice" title="复制设备 ID" aria-label="复制设备 ID" data-icon="copy"></button>
+          </div>
+          <div id="ports" class="four"></div>
+          <div class="row capture"><span data-icon="shield"></span>透明捕获 <span id="captureState"></span></div>
+          <div id="localRuntime" class="runtime-strip" hidden></div>
+        </article>
+      </section>
+
+      <section id="subapps" class="pane" aria-label="子应用设置" hidden>
+        <form id="appForm" class="pane">
+          <div class="toolbar view-heading">
+            <div>
+              <div class="row">
+                <h1>子应用</h1>
+                <div id="appChanges" class="row" hidden>
+                  <button type="button" class="badge warn" id="reviewApps" aria-expanded="false" aria-controls="appReview"><span id="appSummary" role="status"></span><span data-icon="chevronDown"></span></button>
+                  <button type="button" class="btn small ghost" id="discardApps">全部撤销</button>
+                </div>
+              </div>
+              <p class="muted note">路径留空时自动探测，内置应用的修改保存后生效。</p>
+            </div>
+            <div class="row">
+              <button type="button" class="btn" id="refreshPresets"><span data-icon="refresh"></span>重新探测</button>
+              <button type="submit" class="btn primary" id="saveApps"><span data-icon="check"></span>保存偏好</button>
+            </div>
+          </div>
+          <div id="appError" role="alert" hidden></div>
+          <section id="appReview" class="card panel" aria-label="核对未保存的偏好" hidden></section>
+          <div class="app-grid">
+            <div class="app-switcher" role="group" aria-label="选择内置应用">
+              <button type="button" data-app="desktop" aria-pressed="true" aria-controls="desktopSettings"><span data-icon="desktop"></span><span>桌面端<small id="desktopHint"></small></span></button>
+              <button type="button" data-app="cli" aria-pressed="false" aria-controls="cliSettings"><span data-icon="terminal"></span><span>Codex CLI<small id="cliHint"></small></span></button>
+              <button type="button" data-app="web" aria-pressed="false" aria-controls="webSettings"><span data-icon="globe"></span><span>Web 端<small id="webHint"></small></span></button>
+              <button type="button" data-app="antigravity" aria-pressed="false" aria-controls="antigravitySettings"><span data-icon="shield"></span><span>Antigravity<small id="antigravityHint"></small></span></button>
+              <button type="button" data-app="claude-cli" aria-pressed="false" aria-controls="claudeCliSettings"><span data-icon="terminal"></span><span>Claude CLI<small id="claudeCliHint"></small></span></button>
+              <button type="button" data-app="claude-desktop" aria-pressed="false" aria-controls="claudeDesktopSettings"><span data-icon="desktop"></span><span>Claude Desktop<small id="claudeDesktopHint"></small></span></button>
+              <button type="button" data-app="fingerprint-browser" aria-pressed="false" aria-controls="fingerprintBrowserSettings"><span data-icon="shield"></span><span>指纹浏览器<small id="fingerprintBrowserHint"></small></span></button>
+            </div>
+            <article class="card panel stack" id="desktopSettings">
+              <div class="app-title"><span class="tile" data-icon="desktop"></span><div><h2>ChatGPT / Codex 桌面端</h2><small>统一桌面应用，含 Dot</small></div></div>
+              <div class="field">
+                <div class="toolbar"><label for="desktopPath">桌面程序路径</label><button type="button" class="auto-path" data-auto="desktopPath">恢复自动</button></div>
+                <input id="desktopPath" type="text" spellcheck="false" aria-describedby="desktopPathHint">
+                <small id="desktopPathHint" class="path-status"></small>
+              </div>
+              <label class="field">启动方式<select id="appMode"><option value="auto">自动推荐（优先本地代理）</option><option value="proxy">本地代理模式</option><option value="transparent">透明捕获（需网络助手）</option><option value="native">原生直连（不走中继）</option></select></label>
+              <label class="row opt" id="winSkydiveRow"><input type="checkbox" id="winSkydiveUnlock" checked>解除 Windows Skydive / Computer Use 限制（注入桌面端开关）</label>
+              <small id="desktopProxyTip">使用 Clash 或 VPN 时，建议选择自动推荐或本地代理模式；开启 Windows Skydive 语音交互时，请使用下方「启动 Skydive」按钮以确保 Skydive 独立进程走中继代理。</small>
+              <details id="macAppRouting" hidden>
+                <summary>Skydive 与 Spot · macOS 分流</summary>
+                <p class="muted">这两个原生应用会使用系统代理。受管桌面端出现 401 时，可用 Clash Verge（Mihomo）按进程分流。Windows 代理租约不适用于 macOS。</p>
+                <p id="macRouteHint"></p>
+                <div id="macRouteActions">
+                  <p>1. 把节点加入代理列表 proxies，已有同名节点时更新端口。</p>
+                  <div class="snippet"><pre id="macProxyNode"></pre>
+                    <div class="snippet-actions"><button type="button" class="btn small" id="copyMacNode">复制节点</button></div>
+                  </div>
+                  <p>2. 在 rules 最前面加入以下规则，开启进程匹配并重载配置。</p>
+                  <div class="snippet"><pre id="macProxyRules"></pre>
+                    <div class="snippet-actions"><button type="button" class="btn small" id="copyMacRules">复制规则</button></div>
+                  </div>
+                  <small>仅用于受管应用。请保留原有配置，勿整份替换。重启应用后，在代理连接列表核对进程、域名和节点。退出托管或停用 Relay 前移除这两条规则和节点。</small>
+                </div>
+              </details>
+              <small class="muted">启动时自动继承本机 Codex 工作目录、侧边栏排序、置顶会话与 SSH 远程连接；关闭受管桌面端后将自动还原 <code>~/.codex/auth.json</code>。个人 ChatGPT 云端对话仍保留在您的个人账号中，退出中继并打开官方桌面端即可查看。</small>
+              <div class="row bottom-actions">
+                <button class="btn" type="button" data-launch="desktop">启动桌面端</button>
+                <button class="btn" type="button" data-launch="skydive" id="launchSkydiveBtn" hidden>启动 Skydive</button>
+              </div>
+            </article>
+            <article class="card panel stack" id="cliSettings" hidden>
+              <div class="app-title"><span class="tile teal" data-icon="terminal"></span><div><h2>Codex CLI</h2><small>在独立终端中打开，支持全局 rcodex 快捷命令与指定目录启动</small></div></div>
+              <div class="field">
+                <div class="toolbar"><label for="cliPath">可执行文件路径</label><button type="button" class="auto-path" data-auto="cliPath">恢复自动</button></div>
+                <input id="cliPath" type="text" spellcheck="false" aria-describedby="cliPathHint">
+                <small id="cliPathHint" class="path-status"></small>
+              </div>
+              <div class="field">
+                <div class="toolbar">
+                  <label for="cliWorkDir">默认工作目录</label>
+                  <div class="row">
+                    <button type="button" class="auto-path" id="browseCliWorkDir" hidden>选择目录</button>
+                    <button type="button" class="auto-path" data-auto="cliWorkDir" hidden>恢复默认</button>
+                  </div>
+                </div>
+                <input id="cliWorkDir" type="text" spellcheck="false" placeholder="留空默认从用户主目录启动" aria-describedby="cliWorkDirHint">
+                <small id="cliWorkDirHint" class="muted">留空时从用户主目录打开；在终端直接运行 <code>rcodex</code> 时始终使用当前终端目录。</small>
+              </div>
+              <div class="pair">
+                <label class="field">模型提供方<select id="cliProvider"><option value="openai">OpenAI</option><option value="custom">Custom</option></select></label>
+                <label class="field">指定模型<input id="cliModel" type="text" list="liveModelList" spellcheck="false" placeholder="自动跟随最新"></label>
+              </div>
+              <datalist id="liveModelList"></datalist>
+              <div class="row model-choice">
+                <small id="modelSource"></small>
+                <button type="button" class="auto-path" id="followModel">恢复自动</button>
+              </div>
+              <label class="row opt"><input type="checkbox" id="cliUseProxy" checked>启用本地代理（支持 Dot 与 Cloud）</label>
+              <label class="row opt"><input type="checkbox" id="allowRemote">允许远程连接（--allow-remote）</label>
+              <div class="cli-shortcut-box" id="cliShortcutBox">
+                <div class="toolbar">
+                  <div class="cli-shortcut-meta">
+                    <strong>全局快捷命令 <code>rcodex</code>（类 codex 体验）</strong>
+                    <small id="cliShortcutStatus" class="muted"></small>
+                  </div>
+                  <div class="row">
+                    <button type="button" class="btn small" id="toggleCliShortcut">安装全局 rcodex</button>
+                    <button type="button" class="btn small ghost" id="toggleContextMenu" hidden>开启文件夹右键菜单</button>
+                  </div>
+                </div>
+                <small class="muted">任意项目目录终端输入 <code>rcodex</code>（当前目录）、<code>rcodex ./项目</code> 或 <code>rcodex -C &lt;目录&gt;</code> 即可受管启动。</small>
+              </div>
+              <div id="cliRecentBox" class="preset-section" hidden>
+                <small class="preset-label">最近启动目录（点击直接在此目录打开终端）</small>
+                <div id="cliRecentDirs" class="preset-bar"></div>
+              </div>
+              <div class="row bottom-actions">
+                <button class="btn" type="button" data-launch="cli">打开终端</button>
+                <button class="btn ghost" type="button" id="launchCliPickDir" hidden>指定目录打开…</button>
+                <button class="btn ghost" type="button" id="copyRcodex"><span data-icon="copy"></span>复制 rcodex 命令</button>
+                <button class="btn ghost" type="button" id="copyCLI"><span data-icon="copy"></span>复制命令</button>
+              </div>
+            </article>
+            <article class="card panel stack" id="webSettings" hidden>
+              <div class="app-title"><span class="tile purple" data-icon="globe"></span><div><h2>ChatGPT Web 端</h2><small>使用独立的浏览器窗口</small></div></div>
+              <div class="field">
+                <div class="toolbar"><label for="browserPath">浏览器路径</label><button type="button" class="auto-path" data-auto="browserPath">恢复自动</button></div>
+                <input id="browserPath" type="text" spellcheck="false" aria-describedby="browserPathHint">
+                <small id="browserPathHint" class="path-status"></small>
+              </div>
+              <div class="field">浏览器配置目录<code class="path" id="browserProfile"></code></div>
+              <div class="row bottom-actions"><button class="btn" type="button" data-launch="web">打开 Web 端</button></div>
+            </article>
+            <article class="card panel stack" id="antigravitySettings" hidden>
+              <div class="app-title"><span class="tile teal" data-icon="shield"></span><div><h2>Antigravity 桌面端</h2><small>托管凭证代理（隔离配置，不开放 API）</small></div></div>
+              <div class="field">
+                <div class="toolbar"><label for="antigravityPath">Antigravity 程序路径</label><button type="button" class="auto-path" data-auto="antigravityPath">恢复自动</button></div>
+                <input id="antigravityPath" type="text" spellcheck="false" aria-describedby="antigravityPathHint">
+                <small id="antigravityPathHint" class="path-status"></small>
+              </div>
+              <div class="field">隔离配置目录<code class="path" id="antigravityProfile"></code></div>
+              <small id="antigravityStatusNote" class="muted">启动时使用独立目录与假凭证，不读写本机个人 Antigravity 配置；仅支持托管代理，不开放 API 接口。</small>
+              <div class="row bottom-actions"><button class="btn" type="button" data-launch="antigravity">启动 Antigravity</button></div>
+            </article>
+            <article class="card panel stack" id="claudeCliSettings" hidden>
+              <div class="app-title"><span class="tile claude" data-icon="terminal"></span><div><h2>Claude CLI (Claude Code)</h2><small>托管凭证代理（独立 CLAUDE_CONFIG_DIR，支持 rclaude 与指定目录启动）</small></div></div>
+              <div class="field">
+                <div class="toolbar"><label for="claudeCliPath">Claude CLI 程序路径</label><button type="button" class="auto-path" data-auto="claudeCliPath">恢复自动</button></div>
+                <input id="claudeCliPath" type="text" spellcheck="false" aria-describedby="claudeCliPathHint">
+                <small id="claudeCliPathHint" class="path-status"></small>
+              </div>
+              <div class="field">
+                <div class="toolbar">
+                  <label for="claudeCliWorkDir">默认工作目录</label>
+                  <div class="row">
+                    <button type="button" class="auto-path" id="browseClaudeCliWorkDir" hidden>选择目录</button>
+                    <button type="button" class="auto-path" data-auto="claudeCliWorkDir" hidden>恢复默认</button>
+                  </div>
+                </div>
+                <input id="claudeCliWorkDir" type="text" spellcheck="false" placeholder="留空默认从用户主目录启动" aria-describedby="claudeCliWorkDirHint">
+                <small id="claudeCliWorkDirHint" class="muted">留空时从用户主目录打开；在终端运行 <code>rclaude</code> 时始终使用当前终端目录。</small>
+              </div>
+              <div class="field">
+                <div class="toolbar"><label for="claudeModel">指定 Claude 模型</label><button type="button" class="auto-path" data-auto="claudeModel" hidden>恢复自动</button></div>
+                <input id="claudeModel" type="text" list="claudeModelPresets" spellcheck="false" placeholder="留空由 Claude CLI 自动选择">
+              </div>
+              <datalist id="claudeModelPresets">
+                <option value="opus">Opus · 跟随客户端</option>
+                <option value="sonnet">Sonnet · 跟随客户端</option>
+                <option value="haiku">Haiku · 跟随客户端</option>
+                <option value="fable">Fable · 跟随客户端</option>
+                <option value="claude-opus-5-6"></option>
+                <option value="claude-sonnet-5-6"></option>
+                <option value="claude-haiku-5-5"></option>
+                <option value="claude-fable-5-2"></option>
+                <option value="claude-opus-4-6"></option>
+                <option value="claude-sonnet-4-6"></option>
+                <option value="claude-sonnet-4-5"></option>
+                <option value="claude-haiku-4-5"></option>
+              </datalist>
+              <small class="muted">留空或使用系列别名可跟随 Claude CLI 的模型更新。具体可用模型以此账号的授权为准。</small>
+              <div class="field">隔离配置目录<code class="path" id="claudeCliProfile"></code></div>
+              <small id="claudeCliStatusNote" class="muted">启动时使用独立 CLAUDE_CONFIG_DIR 与假凭证，不读写本机个人 ~/.claude 配置；仅支持托管代理，不开放 API 接口。</small>
+              <div class="row bottom-actions">
+                <button class="btn" type="button" data-launch="claude-cli">打开 Claude CLI</button>
+                <button class="btn ghost" type="button" id="launchClaudeCliPickDir" hidden>指定目录打开…</button>
+                <button class="btn ghost" type="button" id="copyRclaude"><span data-icon="copy"></span>复制 rclaude 命令</button>
+              </div>
+            </article>
+            <article class="card panel stack" id="claudeDesktopSettings" hidden>
+              <div class="app-title"><span class="tile claude" data-icon="desktop"></span><div><h2>Claude Desktop</h2><small>托管凭证代理（独立 --user-data-dir，不读写个人配置）</small></div></div>
+              <div class="field">
+                <div class="toolbar"><label for="claudeDesktopPath">Claude Desktop 程序路径</label><button type="button" class="auto-path" data-auto="claudeDesktopPath">恢复自动</button></div>
+                <input id="claudeDesktopPath" type="text" spellcheck="false" aria-describedby="claudeDesktopPathHint">
+                <small id="claudeDesktopPathHint" class="path-status"></small>
+              </div>
+              <div class="field">隔离配置目录<code class="path" id="claudeDesktopProfile"></code></div>
+              <small id="claudeDesktopStatusNote" class="muted">启动时使用独立 --user-data-dir 与严格零逃逸代理，不读写本机个人 Claude Desktop 配置；仅支持托管代理，不开放 API 接口。</small>
+              <small id="claudeGeoHardeningNote" class="path-status" hidden></small>
+              <div class="row bottom-actions">
+                <button class="btn" type="button" data-launch="claude-desktop">启动 Claude Desktop</button>
+                <button class="btn ghost" type="button" id="resetClaudeProfile">重置 Claude 隔离环境</button>
+              </div>
+            </article>
+            <article class="card panel stack" id="fingerprintBrowserSettings" hidden>
+              <div class="app-title"><span class="tile purple" data-icon="shield"></span><div><h2>指纹浏览器（抗检测隔离环境）</h2><small>独立确定性硬件指纹、防 WebRTC/QUIC/DNS 泄露，支持内置 Chromium 与 AdsPower Local API</small></div></div>
+              <div class="pair">
+                <label class="field">指纹引擎
+                  <select id="fpEngine">
+                    <option value="">自动（优先 AdsPower，否则内置抗检测 Chromium）</option>
+                    <option value="chromium">内置抗检测 Chromium（零依赖 MV3 指纹盾）</option>
+                    <option value="adspower">AdsPower 指纹浏览器（Local API）</option>
+                  </select>
+                </label>
+                <label class="field">默认打开站点
+                  <select id="fpUrl">
+                    <option value="">自动选择（按当前绑定）</option>
+                    <option value="https://claude.ai">Claude Web (https://claude.ai)</option>
+                    <option value="https://chatgpt.com">ChatGPT Web (https://chatgpt.com)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="pair">
+                <label class="field">时区覆盖（IANA，选填）<input id="fpTimezone" type="text" spellcheck="false" placeholder="留空默认 America/New_York（如 Asia/Taipei）"></label>
+                <label class="field">AdsPower 环境 ID（选填）<input id="adsPowerProfileId" type="text" spellcheck="false" placeholder="留空自动创建/复用 Relay 专属环境"></label>
+              </div>
+              <label class="field">AdsPower Local API 地址（仅限本机回环）<input id="adsPowerApiUrl" type="text" spellcheck="false" placeholder="留空默认 http://127.0.0.1:50325"></label>
+              <div class="field">AdsPower 状态<small id="adsPowerStatusNote" class="path-status"></small></div>
+              <div class="field">隔离配置目录<code class="path" id="fingerprintBrowserProfile"></code></div>
+              <small class="muted">内置抗检测模式自动注入 Canvas / WebGL / AudioContext / 时区确定性指纹盾并禁用 QUIC 与非代理 UDP；检测到本机运行 AdsPower Local API 时可直接接管并配置本机代理。</small>
+              <div class="row bottom-actions"><button class="btn" type="button" data-launch="fingerprint-browser">启动指纹浏览器</button></div>
+            </article>
+          </div>
+        </form>
+        <article class="card panel stack" id="customApps">
+          <div class="toolbar">
+            <div class="app-title"><span class="tile amber" data-icon="stack"></span><div><h2>自定义应用 <span class="badge" id="customCount"></span></h2><small>单独保存，不影响上方的偏好设置。</small></div></div>
+            <div class="row">
+              <button type="button" class="btn ghost" data-go="mcp">MCP 与 IDE <span data-icon="right"></span></button>
+              <button class="btn" type="button" id="addApp"><span data-icon="plus"></span>添加应用</button>
+            </div>
+          </div>
+          <div id="presetSection" class="preset-section">
+            <small class="preset-label">发现本机常用工具</small>
+            <div id="presetBar" class="preset-bar"></div>
+          </div>
+          <div id="customFilter" class="toolbar" hidden>
+            <input type="search" id="customSearch" aria-label="搜索自定义应用" placeholder="搜索应用名称或路径">
+            <small id="customMatches" role="status"></small>
+          </div>
+          <div id="customList"></div>
+        </article>
+      </section>
+
+      <section id="mcp" class="pane" aria-label="MCP 与 IDE" hidden>
+        <div class="toolbar view-heading">
+          <div><h1>MCP 与 IDE</h1><p class="muted note">查看 Codex 本地配置，并为开发工具准备网络设置。</p></div>
+          <button type="button" class="btn" id="reloadMcp"><span data-icon="refresh"></span>重新读取</button>
+        </div>
+        <div class="two-thirds">
+          <article class="card panel">
+            <div class="toolbar">
+              <div class="row"><h2>MCP 服务</h2><span id="serverCount" class="badge accent"></span></div>
+              <button type="button" class="btn small primary" id="addMcpServer"><span data-icon="plus"></span>添加 MCP 服务</button>
+            </div>
+            <div id="serverList"></div>
+            <div class="notice icon-note"><span data-icon="shield"></span>不显示访问密钥、环境变量或命令参数。</div>
+          </article>
+          <div class="pane">
+            <article class="card panel">
+              <div class="app-title"><span class="tile purple" data-icon="stack"></span><div><h2>本地技能</h2><small>skills 目录</small></div><strong id="skillsCount"></strong></div>
+            </article>
+            <article class="card panel stack">
+              <div class="toolbar"><h2>跨应用授权</h2><span id="xaaStatus"></span></div>
+              <p class="muted">切换 <code>features.use_xaa</code>。保存前可预览变更，并自动备份现有配置。</p>
+              <button id="xaaToggle" class="btn" disabled>预览变更</button>
+            </article>
+          </div>
+        </div>
+        <article class="card panel stack">
+          <div class="toolbar">
+            <h2>开发环境片段</h2>
+            <div class="segments" role="group" aria-label="片段格式">
+              <button data-env="ps" aria-pressed="true">PowerShell</button>
+              <button data-env="bash">Bash</button>
+              <button data-env="vscode">VS Code / Cursor</button>
+            </div>
+          </div>
+          <div class="snippet">
+            <pre id="envSnippet"></pre>
+            <div class="snippet-actions">
+              <button id="copyProxyAddr" type="button" class="btn small">复制代理地址</button>
+              <button id="copyEnv" type="button" class="btn small"><span data-icon="copy"></span>复制</button>
+            </div>
+          </div>
+          <small>片段包含本机 Relay 代理、本地直连白名单与 CA 证书包路径，便于 VS Code / Cursor / 第三方 CLI 接入。</small>
+          <small>本地证书包 <code id="caBundle"></code></small>
+        </article>
+      </section>
+
+      <section id="network" class="pane" aria-label="网络与自检" hidden>
+        <div class="view-heading"><h1>网络与自检</h1><p class="muted note">仅更改客户端访问组织网关的连接方式。</p></div>
+        <div class="network-grid">
+          <div class="pane">
+            <article class="card panel stack">
+              <div class="toolbar"><h2>企业代理</h2><span id="proxyState" class="badge"></span></div>
+              <form id="networkForm" class="stack">
+                <label class="field">上游代理地址<input id="proxyURL" type="text" autocomplete="off" spellcheck="false" placeholder="留空使用直连"></label>
+                <small>支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H。请使用主机名和端口，不要填写密码。</small>
+                <p id="networkMessage" role="status" hidden></p>
+                <div class="row"><button id="saveProxy" type="submit" class="btn primary">保存并生效</button><button type="button" id="directMode" class="btn ghost">清空地址</button></div>
+              </form>
+            </article>
+            <article class="card panel stack">
+              <h2>网关连通性</h2>
+              <code class="path" id="networkServer"></code>
+              <div id="pingResult" role="status" hidden></div>
+              <button id="testGateway" class="btn"><span data-icon="activity"></span>测试当前连接</button>
+            </article>
+          </div>
+          <article class="card panel">
+            <div class="toolbar">
+              <h2>设备自检</h2>
+              <div class="row">
+                <button id="runDoctor" class="btn small"><span data-icon="refresh"></span>重新自检</button>
+                <button id="repair" class="btn small primary">修复本地配置</button>
+              </div>
+            </div>
+            <div class="toolbar doctor-bar">
+              <div class="row" id="doctorSummary"></div>
+              <div class="row doctor-export">
+                <button id="copyDoctorReport" type="button" class="btn small ghost" disabled><span data-icon="copy"></span>复制诊断</button>
+                <button id="exportDoctorReport" type="button" class="btn small ghost" disabled><span data-icon="download"></span>导出 JSON</button>
+              </div>
+            </div>
+            <div id="doctorChecks" aria-live="polite"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="maintenance" class="pane" aria-label="维护与更新" hidden>
+        <div class="view-heading"><h1>维护与更新</h1><p class="muted note">管理本机客户端和门户快捷入口。</p></div>
+        <section class="card settings-list" id="managedUpdates">
+          <article><div><h2>自动更新</h2><p class="muted">启用后每 6 小时检查一次。Relay 空闲时校验安装包并重启，繁忙时延后。</p></div>
+            <label><input type="checkbox" data-policy="relay"> 自动更新 Relay</label></article>
+          <article><div><h2>应用与命令行</h2><p class="muted">独立检查安装渠道。启用监控后可逐项开启自动更新。自定义路径、便携副本请通过原渠道更新。</p></div>
+            <div class="row"><label><input type="checkbox" data-policy="monitor"> 定期检查版本</label><button class="btn" type="button" id="probeTools">检查应用更新</button></div></article>
+          <div id="toolVersions"></div>
+          <p role="status" id="toolUpdateStatus" class="muted"></p>
+        </section>
+        <div class="card settings-list">
+          <article>
+            <div class="app-title"><span data-icon="download" class="tile"></span><div><h2>客户端版本</h2><p id="updateResult" class="muted" role="status"></p></div></div>
+            <div class="row"><button id="checkUpdate" class="btn">检查更新</button><button id="applyUpdate" class="btn primary" hidden>自动更新并重启</button></div>
+          </article>
+          <article>
+            <div class="app-title"><span data-icon="external" class="tile teal"></span><div><h2>门户快捷入口</h2><p id="protocolStatus" class="muted"></p><small>允许使用 <code>chatgpt-relay://</code> 打开本机客户端。</small></div></div>
+            <button id="toggleProtocol" class="btn">注册协议</button>
+          </article>
+          <article>
+            <div class="app-title"><span data-icon="desktop" class="tile purple"></span><div><h2>开机自动启动托盘</h2><p id="autostartStatus" class="muted"></p><small>登录 Windows 时自动启动当前用户的 <code>relay-tray.exe</code>，无需管理员权限。</small></div></div>
+            <button id="toggleAutostart" class="btn">开启自启</button>
+          </article>
+          <article>
+            <div class="app-title"><span data-icon="shield" class="tile amber"></span><div><h2>透明捕获</h2><span id="captureDetail"></span><small id="captureHint">用于 Windows 商店版 ChatGPT / Codex (Dot) 自动走中继网关。</small><p id="captureProblem" role="alert" hidden></p></div></div>
+            <div class="row"><button id="enableCapture" class="btn primary">启用捕获</button><button id="disableCapture" class="btn">停用捕获</button></div>
+          </article>
+          <article>
+            <div class="app-title"><span data-icon="settings" class="tile"></span><div><h2>证书与系统服务</h2><p id="installServiceStatus" class="muted"></p><div id="installServiceDetails" class="install-steps-inline"></div><small>通过单次管理员授权完成 <code>LocalMachine\Root</code> 根证书、MSIX 环回豁免与 <code>relay-net-helper</code> 服务配置，并回传逐步执行结果。</small></div></div>
+            <button id="installService" class="btn">安装/修复证书与服务 (管理员)</button>
+          </article>
+          <article>
+            <div class="app-title"><span data-icon="logout" class="tile"></span><div><h2>停止本地服务</h2><p class="muted">关闭本地控制中心、回滚透明网络规则、结束中继启动的桌面端并恢复 Codex 凭证，之后可直接登录官方账号。</p></div></div>
+            <button id="stopService" class="btn danger">安全停止</button>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="connectDialog" aria-labelledby="connectTitle">
+    <div class="drawer-head"><h2 id="connectTitle">核对组织网关</h2><button class="icon-btn" data-cancel aria-label="关闭" data-icon="close"></button></div>
+    <div class="drawer-body stack">
+      <small>即将连接</small><strong id="connectServer"></strong>
+      <small>组织根证书指纹</small><code class="path" id="connectFingerprint"></code>
+      <div class="notice">请与管理员提供的地址和指纹逐项核对。不认识这个组织时，请取消操作。</div>
+      <label id="setupAutoFinalizeOpt" class="row opt" hidden>
+        <input type="checkbox" id="setupAutoFinalize">批准后自动打开审批页并完成根证书、服务、全局命令与自启配置
+      </label>
+      <label id="setupSchemeOpt" class="row opt" hidden>
+        <input type="checkbox" id="setupScheme">接入后为当前 Windows 用户注册门户快捷入口
+      </label>
+    </div>
+    <div class="drawer-foot"><button class="btn" data-cancel>取消</button><button class="btn primary" id="setupConfirm">确认并申请登录</button></div>
+  </dialog>
+  <dialog id="customDialog" class="drawer" aria-labelledby="customTitle">
+    <div class="drawer-head"><h2 id="customTitle">添加应用</h2><button class="icon-btn" data-cancel aria-label="关闭" data-icon="close"></button></div>
+    <form class="drawer-body stack" id="customForm" autocomplete="off">
+      <div id="customError" role="alert" hidden></div>
+      <button type="button" id="reloadCustom" class="btn" hidden>读取最新配置，保留输入</button>
+      <label class="field">名称<input id="customName" required maxlength="80" placeholder="应用名称"></label>
+      <label class="field">可执行文件<input id="customPath" required spellcheck="false" placeholder="本机程序的绝对路径"></label>
+      <label class="field">启动参数<textarea id="customArgs" rows="4" spellcheck="false" aria-describedby="argumentCount" placeholder="每行填写一个参数"></textarea></label>
+      <small id="argumentCount" role="status"></small>
+      <label class="field">工作目录<input id="customWorkdir" spellcheck="false" placeholder="选填，须使用绝对路径"></label>
+      <label class="row opt"><input type="checkbox" id="customInjectProxy" checked>启动时自动注入本地代理与 CA 证书环境变量</label>
+      <div class="notice">仅选择你信任的本机应用。请勿在参数中填写密码、密钥或脚本。</div>
+    </form>
+    <div class="drawer-foot"><button class="btn" data-cancel>取消</button><button form="customForm" type="submit" id="saveCustom" class="btn primary">保存应用</button></div>
+  </dialog>
+  <dialog id="xaaDialog" aria-labelledby="xaaTitle">
+    <div class="drawer-head"><h2 id="xaaTitle">预览配置变更</h2><button class="icon-btn" data-cancel aria-label="关闭" data-icon="close"></button></div>
+    <div class="drawer-body stack"><small>config.toml · [features]</small><div id="xaaPreview" class="diff-preview"></div><p class="muted">写入前会备份已有文件。如果配置已被其他应用修改，请先重新读取。</p></div>
+    <div class="drawer-foot"><button class="btn" data-cancel>取消</button><button id="applyXaa" class="btn primary">备份并应用</button></div>
+  </dialog>
+  <dialog id="mcpDialog" class="drawer" aria-labelledby="mcpDialogTitle">
+    <div class="drawer-head"><h2 id="mcpDialogTitle">添加 MCP 服务</h2><button class="icon-btn" data-cancel aria-label="关闭" data-icon="close"></button></div>
+    <form class="drawer-body stack" id="mcpForm" autocomplete="off">
+      <label class="field">服务名称<input id="mcpName" required maxlength="64" spellcheck="false" placeholder="例如 context7 或 local-git"></label>
+      <small>仅允许字母、数字、下划线（_）和连字符（-），最多 64 个字符。</small>
+      <label class="field">传输方式
+        <select id="mcpTransport">
+          <option value="http">HTTP / HTTPS 端点</option>
+          <option value="stdio">Stdio 本地命令</option>
+        </select>
+      </label>
+      <div id="mcpHttpFields" class="stack">
+        <label class="field">服务地址<input id="mcpUrl" type="url" spellcheck="false" placeholder="https://mcp.example.com/mcp 或 http://127.0.0.1:8080/mcp"></label>
+        <small>仅支持 HTTPS 或本机回环 HTTP（127.0.0.1 / localhost），请勿包含账号密码或令牌参数。</small>
+      </div>
+      <div id="mcpStdioFields" class="stack" hidden>
+        <label class="field">启动命令<input id="mcpCommand" type="text" spellcheck="false" placeholder="例如 npx、uvx 或本地可执行程序"></label>
+        <label class="field">命令参数（选填，每行一项，最多 16 项）<textarea id="mcpArgs" rows="4" spellcheck="false" placeholder="-y&#10;@modelcontextprotocol/server-filesystem"></textarea></label>
+        <small>请勿在命令或参数中填写 sk-、token、secret 或 password 等敏感信息。</small>
+      </div>
+      <div id="mcpFormNotice" class="notice" role="status" hidden></div>
+      <div id="mcpPreviewBox" class="stack" hidden>
+        <small>config.toml · 变更预览（写入前自动备份原文件）</small>
+        <div id="mcpDiffPreview" class="diff-preview"></div>
+      </div>
+    </form>
+    <div class="drawer-foot">
+      <button class="btn" data-cancel>取消</button>
+      <button form="mcpForm" type="submit" id="previewMcp" class="btn">预览变更</button>
+      <button type="button" id="applyMcp" class="btn primary" disabled>备份并应用</button>
+    </div>
+  </dialog>
+  <dialog id="mcpRemoveDialog" aria-labelledby="mcpRemoveTitle">
+    <div class="drawer-head"><h2 id="mcpRemoveTitle">移除 MCP 服务</h2><button class="icon-btn" data-cancel aria-label="关闭" data-icon="close"></button></div>
+    <div class="drawer-body stack">
+      <small id="mcpRemoveLabel"></small>
+      <div id="mcpRemovePreview" class="diff-preview"></div>
+      <p class="muted">写入前会自动备份 <code>config.toml</code>，并保留原有注释与其他配置段。</p>
+    </div>
+    <div class="drawer-foot"><button class="btn" data-cancel>取消</button><button id="confirmRemoveMcp" class="btn danger">备份并移除</button></div>
+  </dialog>
+  <dialog id="gptReplace" aria-labelledby="gptReplaceTitle">
+    <div class="drawer-head"><h2 id="gptReplaceTitle">替换已占用的电脑</h2><button type="button" class="icon-btn" data-cancel aria-label="关闭" data-icon="close"></button></div>
+    <div class="drawer-body">
+      <p id="gptReplacePlan"></p>
+      <fieldset id="gptComputers"><legend>选择要释放名额的电脑</legend></fieldset>
+      <p class="muted">确认后，所选电脑将失去这份 GPT 订阅的访问权限。它仍可登录 Relay，其他授权保持不变。</p>
+    </div>
+    <div class="drawer-foot"><button class="btn" data-cancel>取消</button><button id="gptReplaceOK" type="button" class="btn primary" disabled>确认替换并切换</button></div>
+  </dialog>
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="drawer-head"><h2 id="confirmTitle"></h2><button class="icon-btn" data-cancel aria-label="关闭" data-icon="close"></button></div>
+    <div class="drawer-body" id="confirmMessage"></div>
+    <div class="drawer-foot"><button class="btn" data-cancel>取消</button><button id="confirmAction" class="btn primary">确认</button></div>
+  </dialog>
+  <!--SCRIPTS-->
+</body>
+</html>

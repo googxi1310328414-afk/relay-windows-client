@@ -1,0 +1,96 @@
+/* Shared console geometry. Loaded after each surface's component rules. */
+/* Use the portal palette and the central console's type scale for all three surfaces.
+   The locked local page overrides the palette using its script-free switch. */
+:root {
+  --bg:#f7f9fc; --panel:#fff; --soft:#f0f3f9; --text:#151a26; --muted:#535f71; --border:#dfe4ec;
+  --primary:#2c56db; --solid:#345df0; --primary-soft:#eaf0ff;
+  --success:#007b61; --warning:#995008; --danger:#bf354b; --shadow:0 12px 34px #20376808;
+  --display:Archivo,"Segoe UI Variable Display","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;
+  --console-body:14px; --console-label:13px; --console-section:18px;
+  --console-number:700 clamp(23px,2.1vw,34px)/1.25 var(--display);
+  --console-side:216px; --console-pad:26px; --console-width:1600px;
+  --console-control:38px; --console-gap:18px; --console-radius:14px;
+  --console-head:78px; --console-title:28px; --console-nav:44px;
+  --radius:var(--console-radius);
+}
+:root[data-theme=dark] {
+  --bg:#101114; --panel:#17181d; --soft:#1d2027; --text:#f6f7fa; --muted:#a4a9b5; --border:#2c2e37;
+  --primary:#92b6ff; --primary-soft:#1b294e; --solid:#4169ff;
+  --success:#43c6a0; --warning:#ffbf78; --danger:#ff91a4; --shadow:0 12px 32px #0001;
+}
+body {
+  font:var(--console-body)/1.55 Archivo,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;
+  background:var(--bg); color:var(--text); -webkit-text-size-adjust:100%; text-size-adjust:100%;
+}
+:is(.work-head,.view-heading,.rec-workspace .rec-head,.member-pane > header,.overview-header,#apiKeys,#quickStart) h1,
+#dashboardWrap .section-top h2,#mobilePageTitle {
+  font:700 var(--console-title)/1.28 var(--display); letter-spacing:-.5px; color:var(--text);
+}
+:is(#overviewView,#overview,#apiKeys) h2 { font-size:var(--console-section); }
+.icon-btn.console-theme {
+  flex:none; margin-left:auto; width:var(--console-control); height:var(--console-control);
+  padding:0; border-radius:50%; background:transparent; color:var(--muted); border:0;
+}
+.icon-btn.console-theme svg { width:19px; height:19px; }
+.icon-btn.console-theme:hover { background:var(--primary-soft); color:var(--primary); }
+@media(min-width:961px) {
+  .sidebar .mobile-theme { display:none; }
+  :is(.sidebar,.tabs,.portal-bar) .console-brand {
+    display:flex; align-items:center; gap:9px; min-height:var(--console-head);
+    padding:0 6px 0 10px; margin:0; font-size:26px; flex:none;
+    position:sticky; top:0; background:var(--panel); z-index:2;
+  }
+  .console-brand.brand,.console-brand .brand {
+    color:var(--text); font:700 26px/1.2 var(--display); letter-spacing:-.6px; gap:9px;
+  }
+  .console-brand .icon-btn.console-theme {
+    font-family:var(--display); width:34px; height:34px; min-height:34px; border:1px solid var(--border); background:var(--soft);
+  }
+  .console-brand .icon-btn.console-theme:hover { color:var(--primary); background:var(--primary-soft); }
+  .console-brand > [data-icon=relay] svg,.console-brand .brand svg { width:26px; height:26px; }
+  :is(.sidebar .nav-caption,.portal-bar .portal-title,.tabs .console-caption) {
+    padding:5px 13px 12px; font-size:var(--console-label); font-weight:650; color:var(--muted); margin:0;
+  }
+  /* Keep the same scroll compositing and text antialiasing on every rail. */
+  .sidebar,#portalHeader,.local-sidebar .tabs { overscroll-behavior:auto; }
+  .portal-bar .console-brand { margin-bottom:-13px; }
+  .tabs .console-caption { margin-block:-5px; }
+  .sidebar nav,.portal-nav { gap:5px; }
+  :is(.sidebar nav button,.portal-nav a,.tabs .console-nav-link) {
+    display:flex; align-items:center; text-align:left; gap:13px; padding:0 13px;
+    color:var(--text); font:inherit; font-size:var(--console-body); font-weight:500; line-height:1.55; min-height:var(--console-nav); border-radius:9px;
+  }
+  :is(.sidebar nav button,.portal-nav a,.tabs .console-nav-link) svg { width:18px; height:18px; }
+  :is(.sidebar nav button,.portal-nav a,.tabs .console-nav-link)[aria-current] {
+    color:var(--primary); background:var(--primary-soft); font-weight:650;
+  }
+  :is(.sidebar nav button,.portal-nav a,.tabs .console-nav-link):hover {
+    color:var(--primary); background:var(--primary-soft);
+  }
+  .sidebar nav hr { margin:12px 10px; }
+  .sidebar-bottom { padding-top:16px; }
+  .work-head,.rec-workspace .rec-head { min-height:var(--console-head); padding-block:8px; margin-bottom:0; }
+  :is(#adminApp .work,#dashboardWrap,#dashboard) .card { border-radius:var(--console-radius); }
+  :is(#adminApp .work,#dashboardWrap,#dashboard) :is(.toolbar,.work-actions,.rec-actionbar,.rec-basic,.rec-extra,.section-top,.member-actions,.meter-controls,.overview-header nav,.view-heading) > :is(.btn,.icon-btn,select,.auto-refresh-toggle) {
+    min-height:var(--console-control); border-radius:8px; font-size:var(--console-label);
+  }
+  :is(.work-actions,.rec-actionbar,.rec-basic,.rec-extra,.section-top,.overview-header nav,.view-heading) > .btn { padding:7px 12px; }
+}
+@media(max-width:960px) {
+  .mobile-bar .mobile-brand,.masthead .brand {
+    font:700 20px/1.2 var(--display); letter-spacing:-.6px; color:var(--text);
+  }
+  .work-head,#dashboard .view-heading,#deviceRecords .rec-title {
+    background:var(--panel); margin-inline:calc(-1 * var(--heading-inset));
+    padding:8px var(--heading-inset); min-height:60px;
+  }
+  #deviceRecords .rec-title { flex:1 0 100%; display:flex; align-items:center; }
+  :root { --console-control:44px; --console-pad:16px; --console-gap:14px; --console-title:clamp(24px,2vw,32px); }
+}
+@media(max-width:760px) {
+  .tabs .console-nav-link { font-size:12px; }
+  :root { --console-title:22px; --console-section:16px; --console-number:700 21px/1.25 var(--display); }
+}
+@media(max-width:370px) {
+  :root { --console-title:19px; }
+}

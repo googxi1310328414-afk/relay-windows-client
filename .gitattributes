@@ -1,0 +1,4 @@
+* text=auto eol=lf
+internal/gateway/web/shared/** -text
+internal/client/daemon/web/** -text
+*.woff2 binary
