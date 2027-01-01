@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	Version = "1.6.230"
+	Version = "1.6.232"
 
 	// Server-minted, restricted IDs can never acquire ChatGPT privileges.
 	ClaudeOnlyDevicePrefix = "dev_claude_"

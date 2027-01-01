@@ -1,12 +1,12 @@
 # Relay Windows 客户端
 
-本仓库提供 **Windows x64 · v1.6.230** 安装包中 5 个可执行文件的构建源码。你可以先审阅程序会访问哪些本地文件和系统设置，再自行编译核对。**校验过程无需登录 Relay，也不会运行这 5 个程序。**
+本仓库提供 **Windows x64 · v1.6.232** 安装包中 5 个可执行文件的构建源码。你可以先审阅程序会访问哪些本地文件和系统设置，再自行编译核对。**校验过程无需登录 Relay，也不会运行这 5 个程序。**
 
 [查看逐文件 SHA-256](SHA256SUMS) · [查看构建脚本](build.ps1) · [查看许可证](LICENSE)
 
 ## 先核对已经下载的文件
 
-1. 在 GitHub 选择与安装包相同的版本标签，下载并解压源码。本版标签为 [v1.6.230](https://github.com/googxi1310328414-afk/relay-windows-client/tree/v1.6.230)。
+1. 在 GitHub 选择与安装包相同的版本标签，下载并解压源码。可选择 [v1.6.232](https://github.com/googxi1310328414-afk/relay-windows-client/tree/v1.6.232) 或 [v1.6.230](https://github.com/googxi1310328414-afk/relay-windows-client/tree/v1.6.230)，请以客户端版本为准。
 2. 把客户端 ZIP 解压到另一个目录。先不要运行里面的程序。
 3. 在源码根目录打开 PowerShell，将下方路径换成解压后包含 5 个 EXE 的目录。
 
@@ -29,7 +29,7 @@ Get-ChildItem -LiteralPath 'D:\Downloads\Relay' -Filter '*.exe' -File |
 本版使用 **Go 1.26.12**，目标为 `windows/amd64`，`GOAMD64=v1`，关闭 CGO。首次构建可能需要联网下载 Go 工具链和 [go.mod](go.mod) 列出的依赖，依赖摘要在 [go.sum](go.sum) 中。
 
 ```powershell
-git clone --branch v1.6.230 --depth 1 https://github.com/googxi1310328414-afk/relay-windows-client.git
+git clone --branch v1.6.232 --depth 1 https://github.com/googxi1310328414-afk/relay-windows-client.git
 Set-Location relay-windows-client
 .\build.ps1
 ```

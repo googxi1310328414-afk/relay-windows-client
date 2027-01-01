@@ -1516,6 +1516,9 @@ func (s *Server) forwardDirectHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(resp.StatusCode)
 	flusher, _ := w.(http.Flusher)
+	if flusher != nil && isLocalStreamingContentType(resp.Header.Get("Content-Type")) {
+		flusher.Flush()
+	}
 	bp := copyBufPool.Get().(*[]byte)
 	defer copyBufPool.Put(bp)
 	buf := *bp

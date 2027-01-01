@@ -1268,6 +1268,9 @@ func (s *Server) forwardToGateway(w http.ResponseWriter, r *http.Request, origin
 	commitRespHeaders(isLocalGRPCContentType(resp.Header.Get("Content-Type")))
 	w.WriteHeader(resp.StatusCode)
 	flusher, _ := w.(http.Flusher)
+	if flusher != nil && isLocalStreamingContentType(resp.Header.Get("Content-Type")) {
+		flusher.Flush()
+	}
 	bp := copyBufPool.Get().(*[]byte)
 	defer copyBufPool.Put(bp)
 	buf := *bp
@@ -1295,6 +1298,23 @@ func (s *Server) forwardToGateway(w http.ResponseWriter, r *http.Request, origin
 func isLocalGRPCContentType(ct string) bool {
 	ct = strings.ToLower(strings.TrimSpace(ct))
 	return ct == "application/grpc" || strings.HasPrefix(ct, "application/grpc+") || strings.HasPrefix(ct, "application/grpc;")
+}
+
+func isLocalStreamingContentType(ct string) bool {
+	if isLocalGRPCContentType(ct) {
+		return true
+	}
+	ct = strings.ToLower(strings.TrimSpace(ct))
+	if semi := strings.IndexByte(ct, ';'); semi >= 0 {
+		ct = strings.TrimSpace(ct[:semi])
+	}
+	switch ct {
+	case "text/event-stream", "application/x-ndjson", "application/ndjson",
+		"application/jsonl", "application/stream+json", "application/json-seq":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Server) mintCurrentDummyJWT() string {
